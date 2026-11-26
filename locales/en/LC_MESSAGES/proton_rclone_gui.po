@@ -1,0 +1,360 @@
+# English translation for Rclone Sync GUI.
+# Source strings are French; this catalogue is compiled to .mo with msgfmt.
+msgid ""
+msgstr ""
+"Project-Id-Version: proton_rclone_gui 0.1.0\n"
+"PO-Revision-Date: 2026-11-26 20:00+0100\n"
+"Last-Translator: gorphex <gor.tech@pm.me>\n"
+"Language-Team: English\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid " — SIMULATION (aucune modification)"
+msgstr " — SIMULATION (no changes)"
+
+msgid "(Commande) "
+msgstr "(Command) "
+
+msgid "(non officiel)"
+msgstr "(unofficial)"
+
+msgid "1. Montage Proton Drive (optionnel)"
+msgstr "1. Mount Proton Drive (optional)"
+
+msgid "2. Transfert direct vers Proton Drive"
+msgstr "2. Direct transfer to Proton Drive"
+
+msgid "ATTENTION : ce transfert est RÉEL.\nLes fichiers présents uniquement dans le Cloud seront supprimés."
+msgstr "WARNING: this is a REAL transfer.\nFiles that exist only in the cloud will be deleted."
+
+msgid "Actualiser la liste des sous-dossiers"
+msgstr "Refresh the subfolder list"
+
+msgid "Aucun terminal compatible n'a été détecté.\n\nLancez manuellement :\n\nrclone config"
+msgstr "No compatible terminal was found.\n\nRun manually:\n\nrclone config"
+
+msgid "COPY n'efface pas les fichiers présents uniquement dans le Cloud. SYNC peut les supprimer."
+msgstr "COPY does not delete files that exist only in the cloud. SYNC may delete them."
+
+msgid "COPY — recommandé"
+msgstr "COPY — recommended"
+
+msgid "Choisir le dossier source"
+msgstr "Choose the source folder"
+
+msgid "Choisir le point de montage"
+msgstr "Choose the mount point"
+
+msgid "Choisir ou saisir un sous-dossier..."
+msgstr "Select or enter a subfolder..."
+
+msgid "Configuration Rclone"
+msgstr "Rclone configuration"
+
+msgid "Destination"
+msgstr "Destination"
+
+msgid "Dossier du Cloud qui contient vos sauvegardes. Il doit exister ; ses sous-dossiers sont proposés ci-dessous."
+msgstr "Cloud folder that contains your backups. It must exist; its subfolders are listed below."
+
+msgid "Dossier racine"
+msgstr "root folder"
+
+msgid "Dossier source :"
+msgstr "Source folder:"
+
+msgid "Drive monté"
+msgstr "Drive mounted"
+
+msgid "Délai dépassé lors de la lecture des remotes."
+msgstr "Timed out while reading remotes."
+
+msgid "Démontage"
+msgstr "Unmount"
+
+msgid "ERREUR : {message}"
+msgstr "ERROR: {message}"
+
+msgid "Effacer le journal"
+msgstr "Clear log"
+
+msgid "Erreur"
+msgstr "Error"
+
+msgid "Erreur Rclone"
+msgstr "Rclone error"
+
+msgid "Erreur Rclone : {error}"
+msgstr "Rclone error: {error}"
+
+msgid "Erreur de montage"
+msgstr "Mount error"
+
+msgid "Erreur lors de l'exécution de Rclone : {error}"
+msgstr "Error running Rclone: {error}"
+
+msgid "Gestion des drafts Proton : activée"
+msgstr "Proton draft handling: enabled"
+
+msgid "Impossible de démonter le Drive."
+msgstr "Could not unmount the drive."
+
+msgid "Impossible de récupérer les remotes."
+msgstr "Could not retrieve remotes."
+
+msgid "Impossible de récupérer les sous-dossiers."
+msgstr "Could not retrieve subfolders."
+
+msgid "Indiquez le point de montage à démonter."
+msgstr "Enter the mount point to unmount."
+
+msgid "Indiquez un point de montage."
+msgstr "Enter a mount point."
+
+msgid "Journal Rclone"
+msgstr "Rclone log"
+
+msgid "La simulation est terminée : aucun fichier n'a été modifié.\n\nConsultez le journal, puis décochez « Simulation » pour lancer le transfert réel."
+msgstr "The simulation is complete: no files were changed.\n\nCheck the log, then uncheck 'Simulation' to run the real transfer."
+
+msgid "Lancement du montage :"
+msgstr "Starting mount:"
+
+msgid "Langue"
+msgstr "Language"
+
+msgid "Langue :"
+msgstr "Language:"
+
+msgid "Le Drive est encore monté.\n\nVoulez-vous le démonter avant de quitter ?"
+msgstr "The drive is still mounted.\n\nDo you want to unmount it before quitting?"
+
+msgid "Le SYNC voulait supprimer plus de fichiers que la limite ({limit}) et s'est arrêté.\n\nVérifiez la source et la destination. Si c'est normal, augmentez « Suppressions maximum » et relancez, de préférence d'abord en simulation."
+msgstr "SYNC wanted to delete more files than the limit ({limit}) and stopped.\n\nCheck the source and destination. If this is expected, increase 'Maximum deletions' and retry, preferably with a simulation first."
+
+msgid "Le dossier n'existe pas :\n\n{source}"
+msgstr "The folder does not exist:\n\n{source}"
+
+msgid "Le mode SYNC va faire correspondre la destination avec la source.\n\nSource : {source}\nDestination : {destination}\n\n{warning}\n\nVoulez-vous réellement continuer ?"
+msgstr "SYNC mode will match the destination to the source.\n\nSource: {source}\nDestination: {destination}\n\n{warning}\n\nDo you really want to continue?"
+
+msgid "Le transfert Rclone est terminé avec succès."
+msgstr "The Rclone transfer completed successfully."
+
+msgid "Le {label} ne doit pas commencer par « / ».\nIndiquez un nom relatif à la racine de sauvegarde."
+msgstr "The {label} must not start with '/'.\nEnter a name relative to the backup root."
+
+msgid "Lecture des sous-dossiers de {target}"
+msgstr "Reading subfolders of {target}"
+
+msgid "Mode :"
+msgstr "Mode:"
+
+msgid "Parcourir..."
+msgstr "Browse..."
+
+msgid "Plafond de suppressions atteint"
+msgstr "Deletion limit reached"
+
+msgid "Point de montage"
+msgstr "Mount point"
+
+msgid "Point de montage :"
+msgstr "Mount point:"
+
+msgid "Racine Cloud"
+msgstr "Cloud root"
+
+msgid "Racine Cloud :"
+msgstr "Cloud root:"
+
+msgid "Racine Cloud : {root}"
+msgstr "Cloud root: {root}"
+
+msgid "Racine Cloud effacée"
+msgstr "Cloud root cleared"
+
+msgid "Rclone est introuvable ou ne peut pas démarrer."
+msgstr "Rclone was not found or could not start."
+
+msgid "Rclone est introuvable. Vérifiez qu'il est installé et présent dans le PATH."
+msgstr "Rclone was not found. Check that it is installed and in PATH."
+
+msgid "Rclone introuvable"
+msgstr "Rclone not found"
+
+msgid "Rclone n'est pas installé ou n'est pas présent dans le PATH."
+msgstr "Rclone is not installed or is not in PATH."
+
+msgid "Rclone s'est terminé avec le code {code}.\n\nConsultez le journal pour connaître le détail."
+msgstr "Rclone exited with code {code}.\n\nCheck the log for details."
+
+msgid "Redémarrer l'application pour appliquer la langue ?"
+msgstr "Restart the application to apply the language?"
+
+msgid "Remote Rclone :"
+msgstr "Rclone remote:"
+
+msgid "Remote manquant"
+msgstr "Missing remote"
+
+msgid "SYNC — miroir exact"
+msgstr "SYNC — exact mirror"
+
+msgid "Saisissez la racine Cloud pour lister ses sous-dossiers."
+msgstr "Enter the cloud root to list its subfolders."
+
+msgid "Si le SYNC doit supprimer plus de fichiers que ce nombre, rclone s'arrête avec une erreur."
+msgstr "If SYNC needs to delete more files than this number, rclone stops with an error."
+
+msgid "Simulation (--dry-run) : n'écrit ni ne supprime aucun fichier"
+msgstr "Simulation (--dry-run): writes or deletes nothing"
+
+msgid "Simulation : aucun fichier ne sera modifié ni supprimé."
+msgstr "Simulation: no file will be changed or deleted."
+
+msgid "Simulation terminée"
+msgstr "Simulation complete"
+
+msgid "Source"
+msgstr "Source"
+
+msgid "Source inexistante"
+msgstr "Source not found"
+
+msgid "Sous-dossier"
+msgstr "subfolder"
+
+msgid "Sous-dossier cible :"
+msgstr "Target subfolder:"
+
+msgid "Statut : Déconnecté"
+msgstr "Status: Disconnected"
+
+msgid "Statut : connexion... {step}/15"
+msgstr "Status: connecting... {step}/15"
+
+msgid "Statut : délai dépassé ❌"
+msgstr "Status: timed out ❌"
+
+msgid "Statut : erreur ❌"
+msgstr "Status: error ❌"
+
+msgid "Statut : {remote} connecté ✔"
+msgstr "Status: {remote} connected ✔"
+
+msgid "Statut : {remote} connexion..."
+msgstr "Status: {remote} connecting..."
+
+msgid "Suppressions maximum (SYNC réel) :"
+msgstr "Maximum deletions (real SYNC):"
+
+msgid "Suppressions maximum : {count}"
+msgstr "Maximum deletions: {count}"
+
+msgid "Sélectionnez ou indiquez un {label}."
+msgstr "Select or enter a {label}."
+
+msgid "Sélectionnez un dossier source."
+msgstr "Select a source folder."
+
+msgid "Sélectionnez un remote Rclone."
+msgstr "Select an Rclone remote."
+
+msgid "Terminé"
+msgstr "Done"
+
+msgid "Transfert en cours"
+msgstr "Transfer in progress"
+
+msgid "Un transfert Rclone est actuellement en cours.\n\nVoulez-vous vraiment quitter ?"
+msgstr "An Rclone transfer is currently running.\n\nDo you really want to quit?"
+
+msgid "Version inconnue"
+msgstr "Unknown version"
+
+msgid "Voulez-vous interrompre le transfert ?"
+msgstr "Do you want to interrupt the transfer?"
+
+msgid "dossier racine"
+msgstr "root folder"
+
+msgid "ex. Backup"
+msgstr "e.g. Backup"
+
+msgid "ex. ~/ProtonDrive"
+msgstr "e.g. ~/ProtonDrive"
+
+msgid "sous-dossier cible"
+msgstr "target subfolder"
+
+msgid "{label} invalide : « . », « .. » et les segments vides sont refusés."
+msgstr "Invalid {label}: '.', '..' and empty segments are not allowed."
+
+msgid "⏏ Démonter"
+msgstr "⏏ Unmount"
+
+msgid "⚙ Configurer Rclone"
+msgstr "⚙ Configure Rclone"
+
+msgid "⛔ Annulation demandée..."
+msgstr "⛔ Cancellation requested..."
+
+msgid "⛔ Annuler"
+msgstr "⛔ Cancel"
+
+msgid "⛔ TRANSFERT ANNULÉ"
+msgstr "⛔ TRANSFER CANCELLED"
+
+msgid "✓ Drive démonté."
+msgstr "✓ Drive unmounted."
+
+msgid "✓ Drive monté sur {mount_point}"
+msgstr "✓ Drive mounted at {mount_point}"
+
+msgid "✓ SIMULATION TERMINÉE — aucun fichier modifié"
+msgstr "✓ SIMULATION COMPLETE — no files changed"
+
+msgid "✓ TRANSFERT TERMINÉ AVEC SUCCÈS"
+msgstr "✓ TRANSFER COMPLETED SUCCESSFULLY"
+
+msgid "✓ rclone config lancé."
+msgstr "✓ rclone config started."
+
+msgid "✓ {count} remote(s) détecté(s)."
+msgstr "✓ {count} remote(s) detected."
+
+msgid "✓ {count} sous-dossier(s) trouvé(s) dans {root}."
+msgstr "✓ {count} subfolder(s) found in {root}."
+
+msgid "✗ Délai de montage dépassé."
+msgstr "✗ Mount timed out."
+
+msgid "✗ Délai dépassé lors de la récupération des dossiers Cloud."
+msgstr "✗ Timed out while retrieving cloud folders."
+
+msgid "✗ Erreur lecture dossiers : {error}"
+msgstr "✗ Error reading folders: {error}"
+
+msgid "✗ Le processus de montage s'est arrêté."
+msgstr "✗ The mount process stopped."
+
+msgid "✗ Rclone s'est terminé avec le code {code}"
+msgstr "✗ Rclone exited with code {code}"
+
+msgid "✗ SYNC arrêté : le plafond de suppressions (--max-delete) a été atteint."
+msgstr "✗ SYNC stopped: the deletion limit (--max-delete) was reached."
+
+msgid "📂 Monter le Drive"
+msgstr "📂 Mount drive"
+
+msgid "🔄 Actualiser"
+msgstr "🔄 Refresh"
+
+msgid "🚀 Lancer le transfert"
+msgstr "🚀 Start transfer"
+
+msgid "🚀 Rclone {operation}"
+msgstr "🚀 Rclone {operation}"

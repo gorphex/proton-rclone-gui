@@ -14,10 +14,13 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import gettext
+import locale
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from PySide6.QtCore import (
@@ -57,6 +60,49 @@ from PySide6.QtWidgets import (
 APP_NAME = "Rclone Sync GUI"
 APP_VERSION = "0.1.0"
 
+# Les textes source sont en français. L'anglais est fourni par un catalogue
+# gettext compilé dans locales/en/LC_MESSAGES/proton_rclone_gui.mo.
+TRANSLATIONS_DIR = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "locales",
+)
+
+_TRANSLATION = gettext.NullTranslations()
+
+
+def tr(message):
+    """Traduit un texte source (français) selon la langue active."""
+
+    return _TRANSLATION.gettext(message)
+
+
+def set_language(language):
+    """Active la langue demandée. « fr » laisse les textes sources."""
+
+    global _TRANSLATION
+
+    if language == "en":
+        try:
+            _TRANSLATION = gettext.translation(
+                "proton_rclone_gui",
+                localedir=TRANSLATIONS_DIR,
+                languages=["en"],
+            )
+        except OSError:
+            _TRANSLATION = gettext.NullTranslations()
+    else:
+        _TRANSLATION = gettext.NullTranslations()
+
+
+def default_language():
+    """Langue initiale : français si le système est francophone, sinon anglais."""
+
+    try:
+        name = locale.getlocale()[0] or ""
+    except Exception:
+        name = ""
+    return "fr" if name.lower().startswith("fr") else "en"
+
 # ============================================================
 # WORKER RCLONE
 # ============================================================
@@ -82,7 +128,7 @@ class RcloneWorker(QObject):
             # Préfixe visible, mais différent d'une ligne de commande :
             # worker_output ne doit PAS compter « --max-delete » présent
             # dans l'écho comme un plafond réellement atteint.
-            self.output.emit("(Commande) " + " ".join(self.command))
+            self.output.emit(tr("(Commande) ") + " ".join(self.command))
             self.output.emit("")
             self.output.emit("=" * 70)
 
@@ -119,8 +165,10 @@ class RcloneWorker(QObject):
         except FileNotFoundError:
 
             self.error.emit(
-                "Rclone est introuvable. "
-                "Vérifiez qu'il est installé et présent dans le PATH."
+                tr(
+                    "Rclone est introuvable. "
+                    "Vérifiez qu'il est installé et présent dans le PATH."
+                )
             )
 
             self.finished.emit(-1)
@@ -128,7 +176,9 @@ class RcloneWorker(QObject):
         except Exception as e:
 
             self.error.emit(
-                f"Erreur lors de l'exécution de Rclone : {e}"
+                tr("Erreur lors de l'exécution de Rclone : {error}").format(
+                    error=e
+                )
             )
 
             self.finished.emit(-1)
@@ -184,7 +234,7 @@ class ProtonDriveApp(QMainWindow):
         super().__init__()
 
         self.setWindowTitle(
-            f"{APP_NAME} {APP_VERSION} (non officiel)"
+            f"{APP_NAME} {APP_VERSION} {tr('(non officiel)')}"
         )
 
         self.resize(900, 750)
@@ -192,6 +242,7 @@ class ProtonDriveApp(QMainWindow):
         self.worker = None
         self.thread = None
         self.mount_process = None
+        self._restarting = False
 
         # Journal du montage (rclone y écrit au lieu d'un tube non lu).
         # XDG_RUNTIME_DIR est privé à l'utilisateur : évite un nom
@@ -262,6 +313,20 @@ class ProtonDriveApp(QMainWindow):
 
             self.destination_combo.setEditText(last_destination)
 
+        language = self.settings.value(
+            "language", default_language(), type=str
+        )
+
+        self.language_combo.blockSignals(True)
+
+        index = self.language_combo.findData(language)
+
+        if index >= 0:
+
+            self.language_combo.setCurrentIndex(index)
+
+        self.language_combo.blockSignals(False)
+
     def save_settings(self):
         """Mémorise remote, racine Cloud et dossiers pour le prochain lancement."""
 
@@ -287,6 +352,38 @@ class ProtonDriveApp(QMainWindow):
             self.destination_combo.currentText().strip(),
         )
 
+        self.settings.setValue(
+            "language",
+            self.language_combo.currentData(),
+        )
+
+    def language_changed(self, _index=None):
+
+        language = self.language_combo.currentData()
+
+        self.settings.setValue("language", language)
+
+        answer = QMessageBox.question(
+            self,
+            tr("Langue"),
+            tr("Redémarrer l'application pour appliquer la langue ?"),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.Yes,
+        )
+
+        if answer == QMessageBox.Yes:
+
+            self.save_settings()
+
+            self._restarting = True
+
+            QProcess.startDetached(
+                sys.executable,
+                [os.path.abspath(__file__)],
+            )
+
+            self.close()
+
     # ========================================================
     # INTERFACE
     # ========================================================
@@ -301,12 +398,41 @@ class ProtonDriveApp(QMainWindow):
 
         main_layout.setSpacing(12)
 
+        # Langue de l'interface
+
+        language_layout = QHBoxLayout()
+
+        language_layout.addWidget(
+            QLabel(tr("Langue :"))
+        )
+
+        self.language_combo = QComboBox()
+
+        self.language_combo.addItem("Français", "fr")
+
+        self.language_combo.addItem("English", "en")
+
+        self.language_combo.currentIndexChanged.connect(
+            self.language_changed
+        )
+
+        language_layout.addWidget(
+            self.language_combo,
+            1
+        )
+
+        language_layout.addStretch()
+
+        main_layout.addLayout(
+            language_layout
+        )
+
         # ----------------------------------------------------
         # MONTAGE
         # ----------------------------------------------------
 
         mount_group = QGroupBox(
-            "1. Montage Proton Drive (optionnel)"
+            tr("1. Montage Proton Drive (optionnel)")
         )
 
         mount_layout = QVBoxLayout(mount_group)
@@ -316,7 +442,7 @@ class ProtonDriveApp(QMainWindow):
         remote_layout = QHBoxLayout()
 
         remote_layout.addWidget(
-            QLabel("Remote Rclone :")
+            QLabel(tr("Remote Rclone :"))
         )
 
         self.remote_combo = QComboBox()
@@ -329,7 +455,7 @@ class ProtonDriveApp(QMainWindow):
         )
 
         self.refresh_button = QPushButton(
-            "🔄 Actualiser"
+            tr("🔄 Actualiser")
         )
 
         self.refresh_button.clicked.connect(
@@ -349,13 +475,13 @@ class ProtonDriveApp(QMainWindow):
         mount_path_layout = QHBoxLayout()
 
         mount_path_layout.addWidget(
-            QLabel("Point de montage :")
+            QLabel(tr("Point de montage :"))
         )
 
         self.mount_path = QLineEdit()
 
         self.mount_path.setPlaceholderText(
-            "ex. ~/ProtonDrive"
+            tr("ex. ~/ProtonDrive")
         )
 
         mount_path_layout.addWidget(
@@ -364,7 +490,7 @@ class ProtonDriveApp(QMainWindow):
         )
 
         browse_mount = QPushButton(
-            "Parcourir..."
+            tr("Parcourir...")
         )
 
         browse_mount.clicked.connect(
@@ -382,7 +508,7 @@ class ProtonDriveApp(QMainWindow):
         # Statut
 
         self.mount_status = QLabel(
-            "Statut : Déconnecté"
+            tr("Statut : Déconnecté")
         )
 
         self.mount_status.setAlignment(
@@ -398,7 +524,7 @@ class ProtonDriveApp(QMainWindow):
         mount_buttons = QHBoxLayout()
 
         self.mount_button = QPushButton(
-            "📂 Monter le Drive"
+            tr("📂 Monter le Drive")
         )
 
         self.mount_button.clicked.connect(
@@ -410,7 +536,7 @@ class ProtonDriveApp(QMainWindow):
         )
 
         self.unmount_button = QPushButton(
-            "⏏ Démonter"
+            tr("⏏ Démonter")
         )
 
         self.unmount_button.clicked.connect(
@@ -424,7 +550,7 @@ class ProtonDriveApp(QMainWindow):
         )
 
         self.config_button = QPushButton(
-            "⚙ Configurer Rclone"
+            tr("⚙ Configurer Rclone")
         )
 
         self.config_button.clicked.connect(
@@ -448,7 +574,7 @@ class ProtonDriveApp(QMainWindow):
         # ----------------------------------------------------
 
         transfer_group = QGroupBox(
-            "2. Transfert direct vers Proton Drive"
+            tr("2. Transfert direct vers Proton Drive")
         )
 
         transfer_layout = QVBoxLayout(
@@ -460,7 +586,7 @@ class ProtonDriveApp(QMainWindow):
         source_layout = QHBoxLayout()
 
         source_layout.addWidget(
-            QLabel("Dossier source :")
+            QLabel(tr("Dossier source :"))
         )
 
         self.source_path = QLineEdit()
@@ -471,7 +597,7 @@ class ProtonDriveApp(QMainWindow):
         )
 
         browse_source = QPushButton(
-            "Parcourir..."
+            tr("Parcourir...")
         )
 
         browse_source.clicked.connect(
@@ -491,18 +617,20 @@ class ProtonDriveApp(QMainWindow):
         root_layout = QHBoxLayout()
 
         root_layout.addWidget(
-            QLabel("Racine Cloud :")
+            QLabel(tr("Racine Cloud :"))
         )
 
         self.cloud_root_edit = QLineEdit()
 
         self.cloud_root_edit.setPlaceholderText(
-            "ex. Backup"
+            tr("ex. Backup")
         )
 
         self.cloud_root_edit.setToolTip(
-            "Dossier du Cloud qui contient vos sauvegardes. "
-            "Il doit exister ; ses sous-dossiers sont proposés ci-dessous."
+            tr(
+                "Dossier du Cloud qui contient vos sauvegardes. "
+                "Il doit exister ; ses sous-dossiers sont proposés ci-dessous."
+            )
         )
 
         self.cloud_root_edit.editingFinished.connect(
@@ -523,7 +651,7 @@ class ProtonDriveApp(QMainWindow):
         destination_layout = QHBoxLayout()
 
         destination_layout.addWidget(
-            QLabel("Sous-dossier cible :")
+            QLabel(tr("Sous-dossier cible :"))
         )
 
         self.destination_combo = QComboBox()
@@ -531,7 +659,7 @@ class ProtonDriveApp(QMainWindow):
         self.destination_combo.setEditable(True)
 
         self.destination_combo.lineEdit().setPlaceholderText(
-            "Choisir ou saisir un sous-dossier..."
+            tr("Choisir ou saisir un sous-dossier...")
         )
 
         destination_layout.addWidget(
@@ -544,7 +672,7 @@ class ProtonDriveApp(QMainWindow):
         )
 
         self.refresh_destination_button.setToolTip(
-            "Actualiser la liste des sous-dossiers"
+            tr("Actualiser la liste des sous-dossiers")
         )
 
         self.refresh_destination_button.clicked.connect(
@@ -564,17 +692,17 @@ class ProtonDriveApp(QMainWindow):
         mode_layout = QHBoxLayout()
 
         self.copy_radio = QRadioButton(
-            "COPY — recommandé"
+            tr("COPY — recommandé")
         )
 
         self.copy_radio.setChecked(True)
 
         self.sync_radio = QRadioButton(
-            "SYNC — miroir exact"
+            tr("SYNC — miroir exact")
         )
 
         mode_layout.addWidget(
-            QLabel("Mode :")
+            QLabel(tr("Mode :"))
         )
 
         mode_layout.addWidget(
@@ -592,8 +720,10 @@ class ProtonDriveApp(QMainWindow):
         )
 
         info = QLabel(
-            "COPY n'efface pas les fichiers présents uniquement "
-            "dans le Cloud. SYNC peut les supprimer."
+            tr(
+                "COPY n'efface pas les fichiers présents uniquement "
+                "dans le Cloud. SYNC peut les supprimer."
+            )
         )
 
         info.setWordWrap(True)
@@ -604,7 +734,9 @@ class ProtonDriveApp(QMainWindow):
 
         # Simulation : rclone indique ce qu'il ferait sans rien modifier
         self.dry_run_check = QCheckBox(
-            "Simulation (--dry-run) : n'écrit ni ne supprime aucun fichier"
+            tr(
+                "Simulation (--dry-run) : n'écrit ni ne supprime aucun fichier"
+            )
         )
 
         transfer_layout.addWidget(
@@ -615,7 +747,7 @@ class ProtonDriveApp(QMainWindow):
         max_delete_layout = QHBoxLayout()
 
         max_delete_layout.addWidget(
-            QLabel("Suppressions maximum (SYNC réel) :")
+            QLabel(tr("Suppressions maximum (SYNC réel) :"))
         )
 
         self.max_delete_spin = QSpinBox()
@@ -627,8 +759,10 @@ class ProtonDriveApp(QMainWindow):
         self.max_delete_spin.setEnabled(False)
 
         self.max_delete_spin.setToolTip(
-            "Si le SYNC doit supprimer plus de fichiers que ce nombre, "
-            "rclone s'arrête avec une erreur."
+            tr(
+                "Si le SYNC doit supprimer plus de fichiers que ce nombre, "
+                "rclone s'arrête avec une erreur."
+            )
         )
 
         max_delete_layout.addWidget(
@@ -651,7 +785,7 @@ class ProtonDriveApp(QMainWindow):
         transfer_buttons = QHBoxLayout()
 
         self.start_button = QPushButton(
-            "🚀 Lancer le transfert"
+            tr("🚀 Lancer le transfert")
         )
 
         self.start_button.clicked.connect(
@@ -663,7 +797,7 @@ class ProtonDriveApp(QMainWindow):
         )
 
         self.cancel_button = QPushButton(
-            "⛔ Annuler"
+            tr("⛔ Annuler")
         )
 
         self.cancel_button.clicked.connect(
@@ -710,7 +844,7 @@ class ProtonDriveApp(QMainWindow):
         # ----------------------------------------------------
 
         log_group = QGroupBox(
-            "Journal Rclone"
+            tr("Journal Rclone")
         )
 
         log_layout = QVBoxLayout(log_group)
@@ -730,7 +864,7 @@ class ProtonDriveApp(QMainWindow):
         )
 
         clear_log_button = QPushButton(
-            "Effacer le journal"
+            tr("Effacer le journal")
         )
 
         clear_log_button.clicked.connect(
@@ -833,7 +967,7 @@ class ProtonDriveApp(QMainWindow):
             on_done(
                 -1,
                 "",
-                "Rclone est introuvable ou ne peut pas démarrer.",
+                tr("Rclone est introuvable ou ne peut pas démarrer."),
                 False
             )
 
@@ -861,9 +995,11 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.critical(
                 self,
-                "Rclone introuvable",
-                "Rclone n'est pas installé ou n'est pas présent "
-                "dans le PATH."
+                tr("Rclone introuvable"),
+                tr(
+                    "Rclone n'est pas installé ou n'est pas présent "
+                    "dans le PATH."
+                )
             )
 
             self.mount_button.setEnabled(False)
@@ -886,7 +1022,7 @@ class ProtonDriveApp(QMainWindow):
                 first_line = (
                     result.stdout.splitlines()[0]
                     if result.stdout
-                    else "Version inconnue"
+                    else tr("Version inconnue")
                 )
 
                 self.write_log(
@@ -898,7 +1034,7 @@ class ProtonDriveApp(QMainWindow):
         except Exception as e:
 
             self.write_log(
-                f"Erreur Rclone : {e}"
+                tr("Erreur Rclone : {error}").format(error=e)
             )
 
         return False
@@ -925,8 +1061,8 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.critical(
                 self,
-                "Erreur Rclone",
-                "Délai dépassé lors de la lecture des remotes."
+                tr("Erreur Rclone"),
+                tr("Délai dépassé lors de la lecture des remotes.")
             )
 
             return
@@ -935,9 +1071,9 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.critical(
                 self,
-                "Erreur Rclone",
+                tr("Erreur Rclone"),
                 err.strip()
-                or "Impossible de récupérer les remotes."
+                or tr("Impossible de récupérer les remotes.")
             )
 
             return
@@ -983,7 +1119,9 @@ class ProtonDriveApp(QMainWindow):
         self.remote_combo.blockSignals(False)
 
         self.write_log(
-            f"✓ {len(remotes)} remote(s) détecté(s)."
+            tr("✓ {count} remote(s) détecté(s).").format(
+                count=len(remotes)
+            )
         )
 
         # Une seule recherche des sous-dossiers
@@ -1011,7 +1149,9 @@ class ProtonDriveApp(QMainWindow):
         if not self.cloud_root:
 
             self.write_log(
-                "Saisissez la racine Cloud pour lister ses sous-dossiers."
+                tr(
+                    "Saisissez la racine Cloud pour lister ses sous-dossiers."
+                )
             )
 
             return
@@ -1021,8 +1161,9 @@ class ProtonDriveApp(QMainWindow):
         )
 
         self.write_log(
-            f"Lecture des sous-dossiers de "
-            f"{remote}:{self.cloud_root}"
+            tr("Lecture des sous-dossiers de {target}").format(
+                target=f"{remote}:{self.cloud_root}"
+            )
         )
 
         self.folders_request += 1
@@ -1067,8 +1208,10 @@ class ProtonDriveApp(QMainWindow):
         if timed_out:
 
             self.write_log(
-                "✗ Délai dépassé lors de la récupération "
-                "des dossiers Cloud."
+                tr(
+                    "✗ Délai dépassé lors de la récupération "
+                    "des dossiers Cloud."
+                )
             )
 
             return
@@ -1077,11 +1220,13 @@ class ProtonDriveApp(QMainWindow):
 
             error = (
                 err.strip()
-                or "Impossible de récupérer les sous-dossiers."
+                or tr("Impossible de récupérer les sous-dossiers.")
             )
 
             self.write_log(
-                f"✗ Erreur lecture dossiers : {error}"
+                tr("✗ Erreur lecture dossiers : {error}").format(
+                    error=error
+                )
             )
 
             return
@@ -1133,8 +1278,10 @@ class ProtonDriveApp(QMainWindow):
         self.destination_combo.blockSignals(False)
 
         self.write_log(
-            f"✓ {len(folders)} sous-dossier(s) trouvé(s) "
-            f"dans {self.cloud_root}."
+            tr("✓ {count} sous-dossier(s) trouvé(s) dans {root}.").format(
+                count=len(folders),
+                root=self.cloud_root,
+            )
         )
 
     # ========================================================
@@ -1145,7 +1292,7 @@ class ProtonDriveApp(QMainWindow):
 
         path = QFileDialog.getExistingDirectory(
             self,
-            "Choisir le point de montage"
+            tr("Choisir le point de montage")
         )
 
         if path:
@@ -1156,7 +1303,7 @@ class ProtonDriveApp(QMainWindow):
 
         path = QFileDialog.getExistingDirectory(
             self,
-            "Choisir le dossier source"
+            tr("Choisir le dossier source")
         )
 
         if path:
@@ -1185,7 +1332,7 @@ class ProtonDriveApp(QMainWindow):
                     subprocess.Popen(command)
 
                     self.write_log(
-                        "✓ rclone config lancé."
+                        tr("✓ rclone config lancé.")
                     )
 
                     return
@@ -1195,10 +1342,12 @@ class ProtonDriveApp(QMainWindow):
 
         QMessageBox.information(
             self,
-            "Configuration Rclone",
-            "Aucun terminal compatible n'a été détecté.\n\n"
-            "Lancez manuellement :\n\n"
-            "rclone config"
+            tr("Configuration Rclone"),
+            tr(
+                "Aucun terminal compatible n'a été détecté.\n\n"
+                "Lancez manuellement :\n\n"
+                "rclone config"
+            )
         )
 
     # ========================================================
@@ -1215,8 +1364,8 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "Remote manquant",
-                "Sélectionnez un remote Rclone."
+                tr("Remote manquant"),
+                tr("Sélectionnez un remote Rclone.")
             )
 
             return
@@ -1227,8 +1376,8 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "Point de montage",
-                "Indiquez un point de montage."
+                tr("Point de montage"),
+                tr("Indiquez un point de montage.")
             )
 
             return
@@ -1248,7 +1397,7 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.critical(
                 self,
-                "Erreur",
+                tr("Erreur"),
                 str(e)
             )
 
@@ -1257,7 +1406,9 @@ class ProtonDriveApp(QMainWindow):
         if os.path.ismount(mount_point):
 
             self.mount_status.setText(
-                f"Statut : {remote} connecté ✔"
+                tr("Statut : {remote} connecté ✔").format(
+                    remote=remote
+                )
             )
 
             self.mount_button.setEnabled(False)
@@ -1282,7 +1433,7 @@ class ProtonDriveApp(QMainWindow):
             self.mount_log_path,
         ]
 
-        self.write_log("Lancement du montage :")
+        self.write_log(tr("Lancement du montage :"))
         self.write_log(" ".join(command))
 
         try:
@@ -1294,7 +1445,9 @@ class ProtonDriveApp(QMainWindow):
             )
 
             self.mount_status.setText(
-                f"Statut : {remote} connexion..."
+                tr("Statut : {remote} connexion...").format(
+                    remote=remote
+                )
             )
 
             self.mount_button.setEnabled(False)
@@ -1309,7 +1462,7 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.critical(
                 self,
-                "Erreur de montage",
+                tr("Erreur de montage"),
                 str(e)
             )
 
@@ -1342,13 +1495,17 @@ class ProtonDriveApp(QMainWindow):
         if os.path.ismount(mount_point):
 
             self.mount_status.setText(
-                f"Statut : {remote} connecté ✔"
+                tr("Statut : {remote} connecté ✔").format(
+                    remote=remote
+                )
             )
 
             self.unmount_button.setEnabled(True)
 
             self.write_log(
-                f"✓ Drive monté sur {mount_point}"
+                tr("✓ Drive monté sur {mount_point}").format(
+                    mount_point=mount_point
+                )
             )
 
             return
@@ -1361,7 +1518,7 @@ class ProtonDriveApp(QMainWindow):
             error = self.mount_log_tail()
 
             self.write_log(
-                "✗ Le processus de montage s'est arrêté."
+                tr("✗ Le processus de montage s'est arrêté.")
             )
 
             if error:
@@ -1376,7 +1533,7 @@ class ProtonDriveApp(QMainWindow):
             self.unmount_button.setEnabled(False)
 
             self.mount_status.setText(
-                "Statut : erreur ❌"
+                tr("Statut : erreur ❌")
             )
 
             return
@@ -1409,11 +1566,11 @@ class ProtonDriveApp(QMainWindow):
             self.mount_process = None
 
             self.write_log(
-                "✗ Délai de montage dépassé."
+                tr("✗ Délai de montage dépassé.")
             )
 
             self.mount_status.setText(
-                "Statut : délai dépassé ❌"
+                tr("Statut : délai dépassé ❌")
             )
 
             self.mount_button.setEnabled(True)
@@ -1422,7 +1579,9 @@ class ProtonDriveApp(QMainWindow):
             return
 
         self.mount_status.setText(
-            f"Statut : connexion... {attempt + 1}/15"
+            tr("Statut : connexion... {step}/15").format(
+                step=attempt + 1
+            )
         )
 
         QTimer.singleShot(
@@ -1446,8 +1605,8 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "Point de montage",
-                "Indiquez le point de montage à démonter."
+                tr("Point de montage"),
+                tr("Indiquez le point de montage à démonter.")
             )
 
             return
@@ -1490,11 +1649,11 @@ class ProtonDriveApp(QMainWindow):
                 if result.returncode == 0:
 
                     self.write_log(
-                        "✓ Drive démonté."
+                        tr("✓ Drive démonté.")
                     )
 
                     self.mount_status.setText(
-                        "Statut : Déconnecté"
+                        tr("Statut : Déconnecté")
                     )
 
                     self.mount_button.setEnabled(True)
@@ -1510,8 +1669,8 @@ class ProtonDriveApp(QMainWindow):
 
         QMessageBox.warning(
             self,
-            "Démontage",
-            "Impossible de démonter le Drive."
+            tr("Démontage"),
+            tr("Impossible de démonter le Drive.")
         )
 
     # ========================================================
@@ -1527,13 +1686,15 @@ class ProtonDriveApp(QMainWindow):
 
         root = self.cloud_root_edit.text().strip().rstrip("/")
 
-        error = self.verifier_destination(root)
+        error = self.verifier_destination(
+            root,
+            tr("dossier racine"),
+            tr("Dossier racine"),
+        )
 
         if error:
 
-            return self.cloud_root, error.replace(
-                "sous-dossier cible", "dossier racine"
-            ).replace("Sous-dossier", "Dossier racine")
+            return self.cloud_root, error
 
         return root, ""
 
@@ -1550,7 +1711,7 @@ class ProtonDriveApp(QMainWindow):
 
                 self.destination_combo.clear()
 
-                self.write_log("Racine Cloud effacée")
+                self.write_log(tr("Racine Cloud effacée"))
 
             return
 
@@ -1560,7 +1721,7 @@ class ProtonDriveApp(QMainWindow):
 
             self.notify(
                 QMessageBox.Icon.Warning,
-                "Racine Cloud",
+                tr("Racine Cloud"),
                 error
             )
 
@@ -1574,7 +1735,7 @@ class ProtonDriveApp(QMainWindow):
         self.cloud_root = root
 
         self.write_log(
-            f"Racine Cloud : {root}"
+            tr("Racine Cloud : {root}").format(root=root)
         )
 
         self.refresh_cloud_folders()
@@ -1593,7 +1754,7 @@ class ProtonDriveApp(QMainWindow):
             self.dry_run_check.setChecked(True)
 
     @staticmethod
-    def verifier_destination(destination):
+    def verifier_destination(destination, label=None, short_label=None):
         """Retourne un message d'erreur, ou "" si la destination convient.
 
         Refuse les valeurs qui feraient pointer le transfert vers la racine
@@ -1602,25 +1763,31 @@ class ProtonDriveApp(QMainWindow):
         sous-dossiers supprimés.
         """
 
+        label = label or tr("sous-dossier cible")
+
+        short_label = short_label or tr("Sous-dossier")
+
         if not destination:
 
-            return "Sélectionnez ou indiquez un sous-dossier cible."
+            return tr("Sélectionnez ou indiquez un {label}.").format(
+                label=label
+            )
 
         if destination.startswith("/"):
 
-            return (
-                "Le sous-dossier ne doit pas commencer par « / ».\n"
+            return tr(
+                "Le {label} ne doit pas commencer par « / ».\n"
                 "Indiquez un nom relatif à la racine de sauvegarde."
-            )
+            ).format(label=label)
 
         for part in destination.split("/"):
 
             if part.strip() in ("", ".", ".."):
 
-                return (
-                    "Sous-dossier invalide : « . », « .. » et les "
+                return tr(
+                    "{label} invalide : « . », « .. » et les "
                     "segments vides sont refusés."
-                )
+                ).format(label=short_label)
 
         return ""
 
@@ -1643,7 +1810,7 @@ class ProtonDriveApp(QMainWindow):
             QMessageBox.warning(
                 self,
                 "Remote",
-                "Sélectionnez un remote Rclone."
+                tr("Sélectionnez un remote Rclone.")
             )
 
             return
@@ -1654,8 +1821,8 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "Source",
-                "Sélectionnez un dossier source."
+                tr("Source"),
+                tr("Sélectionnez un dossier source.")
             )
 
             return
@@ -1668,8 +1835,10 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.critical(
                 self,
-                "Source inexistante",
-                f"Le dossier n'existe pas :\n\n{source}"
+                tr("Source inexistante"),
+                tr("Le dossier n'existe pas :\n\n{source}").format(
+                    source=source
+                )
             )
 
             return
@@ -1680,7 +1849,7 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "Destination",
+                tr("Destination"),
                 destination_error
             )
 
@@ -1692,7 +1861,7 @@ class ProtonDriveApp(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "Racine Cloud",
+                tr("Racine Cloud"),
                 root_error
             )
 
@@ -1708,14 +1877,14 @@ class ProtonDriveApp(QMainWindow):
 
             if dry_run:
 
-                avertissement = (
+                avertissement = tr(
                     "Simulation : aucun fichier ne sera modifié "
                     "ni supprimé."
                 )
 
             else:
 
-                avertissement = (
+                avertissement = tr(
                     "ATTENTION : ce transfert est RÉEL.\n"
                     "Les fichiers présents uniquement dans le Cloud "
                     "seront supprimés."
@@ -1724,13 +1893,18 @@ class ProtonDriveApp(QMainWindow):
             answer = QMessageBox.warning(
                 self,
                 "⚠ SYNC",
-                "Le mode SYNC va faire correspondre "
-                "la destination avec la source.\n\n"
-                f"Source : {source}\n"
-                f"Destination : {remote}:{self.cloud_root}/{destination}"
-                "\n\n"
-                f"{avertissement}\n\n"
-                "Voulez-vous réellement continuer ?",
+                tr(
+                    "Le mode SYNC va faire correspondre "
+                    "la destination avec la source.\n\n"
+                    "Source : {source}\n"
+                    "Destination : {destination}\n\n"
+                    "{warning}\n\n"
+                    "Voulez-vous réellement continuer ?"
+                ).format(
+                    source=source,
+                    destination=f"{remote}:{self.cloud_root}/{destination}",
+                    warning=avertissement,
+                ),
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.No
             )
@@ -1795,8 +1969,14 @@ class ProtonDriveApp(QMainWindow):
         self.write_log("=" * 70)
 
         self.write_log(
-            f"🚀 Rclone {operation.upper()}"
-            + (" — SIMULATION (aucune modification)" if dry_run else "")
+            tr("🚀 Rclone {operation}").format(
+                operation=operation.upper()
+            )
+            + (
+                tr(" — SIMULATION (aucune modification)")
+                if dry_run
+                else ""
+            )
         )
 
         self.write_log(
@@ -1808,13 +1988,15 @@ class ProtonDriveApp(QMainWindow):
         )
 
         self.write_log(
-            "Gestion des drafts Proton : activée"
+            tr("Gestion des drafts Proton : activée")
         )
 
         if self.last_run_max_delete is not None:
 
             self.write_log(
-                f"Suppressions maximum : {self.last_run_max_delete}"
+                tr("Suppressions maximum : {count}").format(
+                    count=self.last_run_max_delete
+                )
             )
 
         self.write_log("=" * 70)
@@ -1880,7 +2062,7 @@ class ProtonDriveApp(QMainWindow):
         answer = QMessageBox.question(
             self,
             "Annuler",
-            "Voulez-vous interrompre le transfert ?",
+            tr("Voulez-vous interrompre le transfert ?"),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )
@@ -1890,7 +2072,7 @@ class ProtonDriveApp(QMainWindow):
             self.worker.cancel()
 
             self.write_log(
-                "⛔ Annulation demandée..."
+                tr("⛔ Annulation demandée...")
             )
 
             self.cancel_button.setEnabled(False)
@@ -1915,65 +2097,73 @@ class ProtonDriveApp(QMainWindow):
         if return_code == 0 and getattr(self, "last_run_dry", False):
 
             self.write_log(
-                "✓ SIMULATION TERMINÉE — aucun fichier modifié"
+                tr("✓ SIMULATION TERMINÉE — aucun fichier modifié")
             )
 
             self.notify(
                 QMessageBox.Icon.Information,
-                "Simulation terminée",
-                "La simulation est terminée : aucun fichier n'a été "
-                "modifié.\n\nConsultez le journal, puis décochez "
-                "« Simulation » pour lancer le transfert réel."
+                tr("Simulation terminée"),
+                tr(
+                    "La simulation est terminée : aucun fichier n'a été "
+                    "modifié.\n\nConsultez le journal, puis décochez "
+                    "« Simulation » pour lancer le transfert réel."
+                )
             )
 
         elif return_code == 0:
 
             self.write_log(
-                "✓ TRANSFERT TERMINÉ AVEC SUCCÈS"
+                tr("✓ TRANSFERT TERMINÉ AVEC SUCCÈS")
             )
 
             self.notify(
                 QMessageBox.Icon.Information,
-                "Terminé",
-                "Le transfert Rclone est terminé avec succès."
+                tr("Terminé"),
+                tr("Le transfert Rclone est terminé avec succès.")
             )
 
         elif return_code == -2:
 
             self.write_log(
-                "⛔ TRANSFERT ANNULÉ"
+                tr("⛔ TRANSFERT ANNULÉ")
             )
 
         elif self.max_delete_hit:
 
             self.write_log(
-                "✗ SYNC arrêté : le plafond de suppressions "
-                "(--max-delete) a été atteint."
+                tr(
+                    "✗ SYNC arrêté : le plafond de suppressions "
+                    "(--max-delete) a été atteint."
+                )
             )
 
             self.notify(
                 QMessageBox.Icon.Warning,
-                "Plafond de suppressions atteint",
-                "Le SYNC voulait supprimer plus de fichiers que la "
-                f"limite ({self.last_run_max_delete}) et s'est arrêté.\n\n"
-                "Vérifiez la source et la destination. Si c'est normal, "
-                "augmentez « Suppressions maximum » et relancez, de "
-                "préférence d'abord en simulation."
+                tr("Plafond de suppressions atteint"),
+                tr(
+                    "Le SYNC voulait supprimer plus de fichiers que la "
+                    "limite ({limit}) et s'est arrêté.\n\n"
+                    "Vérifiez la source et la destination. Si c'est normal, "
+                    "augmentez « Suppressions maximum » et relancez, de "
+                    "préférence d'abord en simulation."
+                ).format(limit=self.last_run_max_delete)
             )
 
         else:
 
             self.write_log(
-                f"✗ Rclone s'est terminé avec le code "
-                f"{return_code}"
+                tr("✗ Rclone s'est terminé avec le code {code}").format(
+                    code=return_code
+                )
             )
 
             self.notify(
                 QMessageBox.Icon.Critical,
-                "Erreur Rclone",
-                f"Rclone s'est terminé avec le code "
-                f"{return_code}.\n\n"
-                "Consultez le journal pour connaître le détail."
+                tr("Erreur Rclone"),
+                tr(
+                    "Rclone s'est terminé avec le code {code}.\n\n"
+                    "Consultez le journal pour connaître le détail."
+                ).format(code=return_code)
             )
 
         self.write_log("=" * 70)
@@ -2086,7 +2276,7 @@ class ProtonDriveApp(QMainWindow):
 
         # Ignorer l'écho de la commande : il contient "--max-delete" et
         # déclencherait à tort le plafond dès le premier lancement SYNC.
-        if text.startswith("(Commande) "):
+        if text.startswith(("(Commande) ", tr("(Commande) "))):
 
             self.write_log(text)
 
@@ -2117,7 +2307,7 @@ class ProtonDriveApp(QMainWindow):
     def worker_error(self, message):
 
         self.write_log(
-            f"ERREUR : {message}"
+            tr("ERREUR : {message}").format(message=message)
         )
 
     # ========================================================
@@ -2126,13 +2316,23 @@ class ProtonDriveApp(QMainWindow):
 
     def closeEvent(self, event):
 
+        if self._restarting:
+
+            self.save_settings()
+
+            event.accept()
+
+            return
+
         if self.worker:
 
             answer = QMessageBox.question(
                 self,
-                "Transfert en cours",
-                "Un transfert Rclone est actuellement en cours.\n\n"
-                "Voulez-vous vraiment quitter ?",
+                tr("Transfert en cours"),
+                tr(
+                    "Un transfert Rclone est actuellement en cours.\n\n"
+                    "Voulez-vous vraiment quitter ?"
+                ),
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.No
             )
@@ -2161,9 +2361,11 @@ class ProtonDriveApp(QMainWindow):
 
             answer = QMessageBox.question(
                 self,
-                "Drive monté",
-                "Le Drive est encore monté.\n\n"
-                "Voulez-vous le démonter avant de quitter ?",
+                tr("Drive monté"),
+                tr(
+                    "Le Drive est encore monté.\n\n"
+                    "Voulez-vous le démonter avant de quitter ?"
+                ),
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.Yes
             )
@@ -2183,6 +2385,10 @@ class ProtonDriveApp(QMainWindow):
 # ============================================================
 
 def main():
+
+    settings = QSettings(APP_NAME, APP_NAME)
+
+    set_language(settings.value("language", default_language(), type=str))
 
     app = QApplication([])
 

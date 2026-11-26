@@ -17,6 +17,7 @@ Interface graphique **non officielle** pour [rclone](https://rclone.org/), pens�
 - **Dossier racine du Cloud modifiable**, mémorisé entre deux lancements ; la liste des sous-dossiers est lue sur le Cloud.
 - **Barre de progression** en pourcentage, avec vitesse et durée restante.
 - **Montage optionnel** du Cloud (`rclone mount`) et configuration de rclone depuis la fenêtre.
+- **Interface bilingue français / anglais** : sélecteur dans la fenêtre, langue mémorisée entre les lancements.
 - Alertes de fin de transfert **non bloquantes**, journal limité en taille.
 
 ## Prérequis
@@ -60,6 +61,17 @@ python proton_rclone_gui.py
 ```
 
 Les distributions récentes bloquent `pip` global (PEP 668) : le venv est là pour ça, il évite de casser les paquets Python du système. Si Python affiche `ModuleNotFoundError: No module named 'PySide6'`, c'est que PySide6 n'est pas installé pour l'interpréteur utilisé : installe le paquet système ou active le venv avant de lancer.
+
+### Langue
+
+Au premier lancement, la langue suit celle du système (français si le système est francophone, anglais sinon). Le sélecteur **Langue** en haut de la fenêtre permet de changer ; un redémarrage est demandé pour appliquer le choix à toute l'interface.
+
+Les textes source sont en français dans le script. L'anglais est dans `locales/en/LC_MESSAGES/proton_rclone_gui.po`, compilé en `.mo` avec :
+
+```bash
+msgfmt -o locales/en/LC_MESSAGES/proton_rclone_gui.mo \
+       locales/en/LC_MESSAGES/proton_rclone_gui.po
+```
 
 ## Utilisation
 
@@ -107,6 +119,7 @@ Unofficial graphical front end for [rclone](https://rclone.org/), built to back 
 - **Editable cloud root folder**, remembered between launches; the list of sub-folders is read from the cloud.
 - **Percentage progress bar** with speed and remaining time.
 - **Optional mount** of the cloud (`rclone mount`) and rclone configuration from the window.
+- **Bilingual French/English interface**: selector in the window, language remembered between launches.
 - **Non-blocking** end-of-transfer alerts; size-limited log.
 
 ## Requirements
@@ -150,6 +163,17 @@ python proton_rclone_gui.py
 ```
 
 Recent distributions block global `pip` (PEP 668): that is what the venv is for; it avoids breaking system Python packages. If Python reports `ModuleNotFoundError: No module named 'PySide6'`, PySide6 is missing for the interpreter in use: install the system package or activate the venv before launching.
+
+### Language
+
+On first launch, the language follows the system (French on a French system, English otherwise). The **Language** selector at the top of the window changes it; a restart is requested to apply it to the whole interface.
+
+Source strings are French in the script. English lives in `locales/en/LC_MESSAGES/proton_rclone_gui.po`, compiled to `.mo` with:
+
+```bash
+msgfmt -o locales/en/LC_MESSAGES/proton_rclone_gui.mo \
+       locales/en/LC_MESSAGES/proton_rclone_gui.po
+```
 
 ## Usage
 
