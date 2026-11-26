@@ -73,6 +73,14 @@ msgfmt -o locales/en/LC_MESSAGES/proton_rclone_gui.mo \
        locales/en/LC_MESSAGES/proton_rclone_gui.po
 ```
 
+### Binaire prêt à l'emploi
+
+Un exécutable Linux x86_64 peut être fourni dans les [releases GitHub](https://github.com/gorphex/proton-rclone-gui/releases) **par facilité d'emploi** : il évite d'installer Python et PySide6, mais **rclone doit rester installé** et configuré.
+
+> ⚠️ Le binaire est fourni à titre de commodité, sans garantie : la source reste la référence. Vérifiez la version indiquée dans la release et testez sur des données non critiques.
+
+Lorsque la demande est là, un **commit et un tag dédiés sont créés pour chaque version** publiée.
+
 ## Utilisation
 
 1. Choisissez le **remote** rclone (bouton « Actualiser » pour recharger la liste).
@@ -174,6 +182,14 @@ Source strings are French in the script. English lives in `locales/en/LC_MESSAGE
 msgfmt -o locales/en/LC_MESSAGES/proton_rclone_gui.mo \
        locales/en/LC_MESSAGES/proton_rclone_gui.po
 ```
+
+### Ready-to-run binary
+
+A Linux x86_64 executable may be provided in the [GitHub releases](https://github.com/gorphex/proton-rclone-gui/releases) **for convenience**: it avoids installing Python and PySide6, but **rclone must still be installed** and configured.
+
+> ⚠️ The binary is provided as a convenience, without warranty: the source remains the reference. Check the version stated in the release and test with non-critical data.
+
+When there is demand, a **dedicated commit and tag are created for each released version**.
 
 ## Usage
 
